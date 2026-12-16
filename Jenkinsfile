@@ -34,6 +34,36 @@ pipeline {
             }
         }
 
+        stage('Install Dependencies') {
+            steps {
+                echo 'Installing Python dependencies'
+
+                sh '''
+                    python3 --version
+
+                    python3 -m venv .venv-ci
+
+                    . .venv-ci/bin/activate
+
+                    python -m pip install --upgrade pip
+
+                    pip install -r application/requirements.txt
+                '''
+            }
+        }
+
+        stage('Automated Testing') {
+            steps {
+                echo 'Running Pytest automated tests'
+
+                sh '''
+                    . .venv-ci/bin/activate
+
+                    python -m pytest application/tests -v
+                '''
+            }
+        }
+
         stage('Pipeline Success') {
             steps {
                 echo 'Employee Management CI pipeline completed!'
