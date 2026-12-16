@@ -1,6 +1,13 @@
 
-import sys
 import os
+import sys
+
+# Configure test database environment
+os.environ.setdefault("DB_USER", "ci_user")
+os.environ.setdefault("DB_PASSWORD", "ci_password")
+os.environ.setdefault("DB_NAME", "ci_database")
+os.environ.setdefault("DB_HOST", "localhost")
+os.environ.setdefault("DB_PORT", "5432")
 
 sys.path.insert(
     0,
@@ -26,5 +33,4 @@ def test_home_page():
 
     assert response.status_code == 200
     assert response.json["application"] == "Employee Management System"
-
 
