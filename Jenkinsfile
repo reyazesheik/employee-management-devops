@@ -6,6 +6,13 @@ pipeline {
         timestamps()
     }
 
+    environment {
+        IMAGE_NAME = 'employee-management-app'
+        DB_NAME = 'employee_db'
+        DB_PORT = '5432'
+        COMPOSE_PROJECT_NAME = 'employee-management'
+    }
+
     stages {
 
         stage('Checkout') {
@@ -30,7 +37,6 @@ pipeline {
 
         stage('Install Dependencies') {
             steps {
-                echo 'Installing Python dependencies'
                 sh '''
                     python3 --version
                     python3 -m venv .venv-ci
@@ -43,7 +49,6 @@ pipeline {
 
         stage('Automated Testing') {
             steps {
-                echo 'Running Pytest automated tests'
                 sh '''
                     . .venv-ci/bin/activate
                     python -m pytest application/tests -v
@@ -54,28 +59,61 @@ pipeline {
         stage('Docker Build') {
             steps {
                 echo 'Building Employee Management Docker image'
+
                 sh '''
                     docker build \
-                      -t employee-management-app:${BUILD_NUMBER} \
+                      -t ${IMAGE_NAME}:${BUILD_NUMBER} \
                       -f devops/docker/Dockerfile .
+                '''
+            }
+        }
+
+        stage('Deploy with Docker Compose') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'employee-db-credentials',
+                        usernameVariable: 'DB_USER',
+                        passwordVariable: 'DB_PASSWORD'
+                    )
+                ]) {
+                    withEnv(["IMAGE_TAG=${BUILD_NUMBER}"]) {
+                        sh '''
+                            docker compose -p ${COMPOSE_PROJECT_NAME} config --quiet
+
+                            docker compose -p ${COMPOSE_PROJECT_NAME} \
+                              up -d --no-build app
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Health Check') {
+            steps {
+                sh '''
+                    sleep 5
+
+                    docker exec employee-app python -c \
+                    "import urllib.request; print(urllib.request.urlopen('http://localhost:5000/health').read().decode())"
                 '''
             }
         }
 
         stage('Pipeline Success') {
             steps {
-	                echo 'Employee Management CI pipeline completed!'
+                echo 'Employee Management CI/CD pipeline completed!'
             }
         }
     }
 
     post {
         success {
-            echo 'BUILD SUCCESSFUL'
+            echo 'BUILD SUCCESSFUL - Application deployed and health check passed!'
         }
+
         failure {
-            echo 'BUILD FAILED - Check console output'
+            echo 'BUILD FAILED - Check Jenkins console output'
         }
     }
 }
-
