@@ -18,6 +18,18 @@ services:
       postgres:
         condition: service_healthy
 
+    # Container security settings
+    security_opt:
+      - no-new-privileges:true
+
+    cap_drop:
+      - ALL
+
+    read_only: true
+
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+
     restart: unless-stopped
 
   postgres:
