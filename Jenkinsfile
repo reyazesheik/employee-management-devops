@@ -79,9 +79,9 @@ pipeline {
                 ]) {
                     withEnv(["IMAGE_TAG=${BUILD_NUMBER}"]) {
                         sh '''
-                            docker compose -p ${COMPOSE_PROJECT_NAME} config --quiet
+                            docker-compose -p ${COMPOSE_PROJECT_NAME} config --quiet
 
-                            docker compose -p ${COMPOSE_PROJECT_NAME} \
+                            docker-compose -p ${COMPOSE_PROJECT_NAME} \
                               up -d --no-build app
                         '''
                     }
