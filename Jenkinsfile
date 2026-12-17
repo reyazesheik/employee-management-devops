@@ -51,6 +51,17 @@ pipeline {
             }
         }
 
+        stage('Docker Build') {
+            steps {
+                echo 'Building Employee Management Docker image'
+                sh '''
+                    docker build \
+                      -t employee-management-app:${BUILD_NUMBER} \
+                      -f devops/docker/Dockerfile .
+                '''
+            }
+        }
+
         stage('Pipeline Success') {
             steps {
                 echo 'Employee Management CI pipeline completed!'
@@ -67,3 +78,4 @@ pipeline {
         }
     }
 }
+
