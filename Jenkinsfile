@@ -64,7 +64,7 @@ pipeline {
 
         stage('Pipeline Success') {
             steps {
-                echo 'Employee Management CI pipeline completed!'
+	                echo 'Employee Management CI pipeline completed!'
             }
         }
     }

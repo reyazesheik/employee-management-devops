@@ -4,3 +4,9 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+jenkins_home_backup.tar.gz
+# Jenkins backup
+jenkins_home_backup.tar.gz
+
+# Backup files
+*.backup
