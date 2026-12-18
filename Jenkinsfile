@@ -100,6 +100,17 @@ pipeline {
             }
         }
 
+        stage('Test AWS EC2 SSH') {
+            steps {
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    sh '''
+                        ssh -o StrictHostKeyChecking=accept-new \
+                            ubuntu@3.110.92.153 "hostname"
+                    '''
+                }
+            }
+        }
+
         stage('Pipeline Success') {
             steps {
                 echo 'Employee Management CI/CD pipeline completed!'
