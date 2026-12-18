@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -8,6 +7,7 @@ pipeline {
 
     environment {
         IMAGE_NAME = 'employee-management-app'
+        DOCKERHUB_REPO = 'reyazesheik/employee-management'
         DB_NAME = 'employee_db'
         DB_PORT = '5432'
         COMPOSE_PROJECT_NAME = 'employee-management'
@@ -68,6 +68,31 @@ pipeline {
             }
         }
 
+        stage('Docker Hub Push') {
+            steps {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-credentials',
+                        usernameVariable: 'DOCKERHUB_USER',
+                        passwordVariable: 'DOCKERHUB_TOKEN'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
+                        echo "$DOCKERHUB_TOKEN" | docker login \
+                            -u "$DOCKERHUB_USER" --password-stdin
+
+                        docker tag ${IMAGE_NAME}:${BUILD_NUMBER} \
+                            ${DOCKERHUB_REPO}:${BUILD_NUMBER}
+
+                        docker push ${DOCKERHUB_REPO}:${BUILD_NUMBER}
+                    '''
+                }
+            }
+        }
+
         stage('Deploy with Docker Compose') {
             steps {
                 withCredentials([
@@ -120,7 +145,7 @@ pipeline {
 
     post {
         success {
-            echo 'BUILD SUCCESSFUL - Application deployed and health check passed!'
+            echo 'BUILD SUCCESSFUL - Application deployed and Docker image pushed!'
         }
 
         failure {
