@@ -12,6 +12,7 @@ pipeline {
         DB_NAME = 'employee_db'
         DB_PORT = '5432'
         COMPOSE_PROJECT_NAME = 'employee-management'
+        AWS_DEFAULT_REGION = 'ap-south-1'
     }
 
     stages {
@@ -20,6 +21,26 @@ pipeline {
             steps {
                 echo 'Checking out Employee Management project'
                 checkout scm
+            }
+        }
+
+        stage('AWS Authentication Test') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'aws-credentials-file',
+                        variable: 'AWS_CREDENTIALS'
+                    )
+                ]) {
+                    sh '''
+                        set +x
+                        export AWS_SHARED_CREDENTIALS_FILE="$AWS_CREDENTIALS"
+                        export AWS_DEFAULT_REGION="ap-south-1"
+
+                        echo "Checking AWS authentication..."
+                        aws sts get-caller-identity
+                    '''
+                }
             }
         }
 
