@@ -44,6 +44,58 @@ pipeline {
             }
         }
 
+        stage('Terraform Init') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'aws-credentials-file',
+                        variable: 'AWS_CREDENTIALS'
+                    )
+                ]) {
+                    dir('terraform') {
+                        sh '''
+                            set +x
+                            export AWS_SHARED_CREDENTIALS_FILE="$AWS_CREDENTIALS"
+                            export AWS_DEFAULT_REGION="ap-south-1"
+
+                            terraform init -input=false
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage('Terraform Validate') {
+            steps {
+                dir('terraform') {
+                    sh '''
+                        terraform validate
+                    '''
+                }
+            }
+        }
+
+        stage('Terraform Plan') {
+            steps {
+                withCredentials([
+                    file(
+                        credentialsId: 'aws-credentials-file',
+                        variable: 'AWS_CREDENTIALS'
+                    )
+                ]) {
+                    dir('terraform') {
+                        sh '''
+                            set +x
+                            export AWS_SHARED_CREDENTIALS_FILE="$AWS_CREDENTIALS"
+                            export AWS_DEFAULT_REGION="ap-south-1"
+
+                            terraform plan -input=false -no-color
+                        '''
+                    }
+                }
+            }
+        }
+
         stage('Verify Project Structure') {
             steps {
                 sh '''
