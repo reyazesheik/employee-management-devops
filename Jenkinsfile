@@ -1,3 +1,4 @@
+
 pipeline {
     agent any
 
@@ -125,12 +126,18 @@ pipeline {
             }
         }
 
-        stage('Test AWS EC2 SSH') {
+        stage('Deploy to AWS EC2') {
             steps {
                 sshagent(credentials: ['ec2-ssh-key']) {
                     sh '''
                         ssh -o StrictHostKeyChecking=accept-new \
-                            ubuntu@3.110.92.153 "hostname"
+                            ubuntu@3.110.92.153 \
+                            "cd ~/employee-management-devops && \
+                            docker pull reyazesheik/employee-management:${BUILD_NUMBER} && \
+                            docker tag reyazesheik/employee-management:${BUILD_NUMBER} employee-management-app:${BUILD_NUMBER} && \
+                            IMAGE_TAG=${BUILD_NUMBER} docker compose up -d --no-build app && \
+                            sleep 5 && \
+                            curl -fsS http://localhost:5000/health"
                     '''
                 }
             }
@@ -145,7 +152,7 @@ pipeline {
 
     post {
         success {
-            echo 'BUILD SUCCESSFUL - Application deployed and Docker image pushed!'
+            echo 'BUILD SUCCESSFUL - Application deployed to local Docker and AWS EC2!'
         }
 
         failure {
