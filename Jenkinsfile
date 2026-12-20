@@ -1,4 +1,3 @@
-
 pipeline {
     agent any
 
@@ -14,6 +13,9 @@ pipeline {
         COMPOSE_PROJECT_NAME = 'employee-management'
         AWS_DEFAULT_REGION = 'ap-south-1'
         EC2_HOST = '3.110.208.107'
+        K8S_NAMESPACE = 'employee-management'
+        K8S_DEPLOYMENT = 'employee-app'
+        K8S_CONTAINER = 'employee-app'
     }
 
     stages {
@@ -69,9 +71,7 @@ pipeline {
         stage('Terraform Validate') {
             steps {
                 dir('terraform') {
-                    sh '''
-                        terraform validate
-                    '''
+                    sh 'terraform validate'
                 }
             }
         }
@@ -165,6 +165,34 @@ pipeline {
                         docker push ${DOCKERHUB_REPO}:${BUILD_NUMBER}
                     '''
                 }
+            }
+        }
+
+        stage('Deploy to Kubernetes') {
+            steps {
+                sh '''
+                    set -eu
+
+                    echo "Checking Kubernetes connectivity..."
+                    kubectl -n ${K8S_NAMESPACE} get deployment ${K8S_DEPLOYMENT}
+
+                    echo "Deploying image ${DOCKERHUB_REPO}:${BUILD_NUMBER}"
+
+                    kubectl -n ${K8S_NAMESPACE} set image \
+                        deployment/${K8S_DEPLOYMENT} \
+                        ${K8S_CONTAINER}=${DOCKERHUB_REPO}:${BUILD_NUMBER}
+
+                    echo "Waiting for Kubernetes rollout..."
+
+                    kubectl -n ${K8S_NAMESPACE} rollout status \
+                        deployment/${K8S_DEPLOYMENT} \
+                        --timeout=180s
+
+                    echo "Kubernetes deployment status:"
+                    kubectl -n ${K8S_NAMESPACE} get deployment ${K8S_DEPLOYMENT}
+
+                    kubectl -n ${K8S_NAMESPACE} get pods -l app=employee-app
+                '''
             }
         }
 
@@ -264,7 +292,7 @@ pipeline {
 
     post {
         success {
-            echo 'BUILD SUCCESSFUL - Application deployed to local Docker and AWS EC2!'
+            echo 'BUILD SUCCESSFUL - Application deployed to Kubernetes, local Docker and AWS EC2!'
         }
 
         failure {

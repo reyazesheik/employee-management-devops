@@ -5,6 +5,7 @@ USER root
 
 ARG TERRAFORM_VERSION=1.17.3
 ARG TERRAFORM_SHA256=c020da3e2b9e6ab1484119034bfe4233aa2b1669fc10e2455edded020ccd0510
+ARG KUBECTL_VERSION=v1.36.1
 
 RUN apt-get update \
     && apt-get install -y docker.io python3 python3-venv python3-pip curl unzip \
@@ -26,6 +27,13 @@ RUN apt-get update \
     && curl -SL https://github.com/docker/compose/releases/download/v2.40.3/docker-compose-linux-x86_64 \
        -o /usr/local/bin/docker-compose \
     && chmod +x /usr/local/bin/docker-compose \
+    && curl -fsSLo /usr/local/bin/kubectl \
+       https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl \
+    && curl -fsSLo /tmp/kubectl.sha256 \
+       https://dl.k8s.io/release/${KUBECTL_VERSION}/bin/linux/amd64/kubectl.sha256 \
+    && echo "$(cat /tmp/kubectl.sha256)  /usr/local/bin/kubectl" | sha256sum --check - \
+    && chmod 0755 /usr/local/bin/kubectl \
+    && rm -f /tmp/kubectl.sha256 \
     && rm -rf /var/lib/apt/lists/*
 
 USER jenkins
