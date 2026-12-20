@@ -7,3 +7,7 @@ resources:
   - app-config.yaml
   - app-deployment.yaml
   - hpa.yaml
+  - envoy-proxy.yaml
+  - gateway-class.yaml
+  - gateway.yaml
+  - http-route.yaml
