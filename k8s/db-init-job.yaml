@@ -1,0 +1,21 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: employee-db-init
+  namespace: employee-management
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: db-init
+          image: employee-management-app:27
+          imagePullPolicy: IfNotPresent
+          command:
+            - python
+            - -c
+            - "from wsgi import app, db; app.app_context().push(); db.create_all(); print('Database tables initialized successfully')"
+          envFrom:
+            - secretRef:
+                name: employee-db-secret
