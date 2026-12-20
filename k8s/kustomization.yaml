@@ -4,5 +4,6 @@ kind: Kustomization
 resources:
   - postgres.yaml
   - db-init-job.yaml
+  - app-config.yaml
   - app-deployment.yaml
   - hpa.yaml

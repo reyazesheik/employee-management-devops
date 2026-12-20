@@ -1,3 +1,4 @@
+
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -23,6 +24,8 @@ spec:
           envFrom:
             - secretRef:
                 name: employee-db-secret
+            - configMapRef:
+                name: employee-app-config
           readinessProbe:
             httpGet:
               path: /db-health
