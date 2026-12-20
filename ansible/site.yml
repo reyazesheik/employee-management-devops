@@ -1,0 +1,63 @@
+
+---
+- name: Employee Management Server Configuration
+  hosts: employee_servers
+  become: true
+  gather_facts: true
+
+  vars_files:
+    - vault/secrets.yml
+
+  roles:
+    - common
+    - docker
+
+  tasks:
+    - name: Verify API token is loaded
+      ansible.builtin.debug:
+        msg: "API token successfully loaded from Ansible Vault"
+      when: api_token is defined
+
+    - name: Display server operating system
+      ansible.builtin.debug:
+        msg: "Connected to {{ ansible_facts['distribution'] }} {{ ansible_facts['distribution_version'] }}"
+
+    - name: Display application configuration
+      ansible.builtin.debug:
+        msg: "Application: {{ app_name }}, Port: {{ app_port }}"
+
+    - name: Check Docker version
+      ansible.builtin.command: docker --version
+      register: docker_version
+      changed_when: false
+      tags:
+        - docker-check
+
+    - name: Display Docker version
+      ansible.builtin.debug:
+        msg: "{{ docker_version.stdout }}"
+      tags:
+        - docker-check
+
+    - name: Check Docker service status
+      ansible.builtin.command: systemctl is-active {{ docker_service_name }}
+      register: docker_service_status
+      changed_when: false
+
+    - name: Display Docker service status
+      ansible.builtin.debug:
+        msg: "Docker service status: {{ docker_service_status.stdout }}"
+
+    - name: Check Docker Compose version
+      ansible.builtin.command: docker compose version
+      register: compose_version
+      changed_when: false
+
+    - name: Display Docker Compose version
+      ansible.builtin.debug:
+        msg: "{{ compose_version.stdout }}"
+
+    - name: Display Ubuntu-specific message
+      ansible.builtin.debug:
+        msg: "Ubuntu operating system detected. Ubuntu-specific tasks can run."
+      when: ansible_facts['distribution'] == "Amazon"

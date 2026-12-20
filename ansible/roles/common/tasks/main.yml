@@ -1,0 +1,59 @@
+---
+- name: Check Git version
+  ansible.builtin.command: git --version
+  register: git_version
+  changed_when: false
+
+- name: Display Git version
+  ansible.builtin.debug:
+    msg: "{{ git_version.stdout }}"
+
+- name: Check Python version
+  ansible.builtin.command: python3 --version
+  register: python_version
+  changed_when: false
+
+- name: Display Python version
+  ansible.builtin.debug:
+    msg: "{{ python_version.stdout }}"
+
+- name: Create employee information file from template
+  ansible.builtin.template:
+    src: employee-info.txt.j2
+    dest: /tmp/employee-info.txt
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Copy static maintenance message to server
+  ansible.builtin.copy:
+    src: maintenance-message.txt
+    dest: /tmp/maintenance-message.txt
+    owner: ubuntu
+    group: ubuntu
+    mode: '0644'
+
+- name: Create employee application directory
+  ansible.builtin.file:
+    path: /tmp/employee-management
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+
+- name: Remove temporary application log file
+  ansible.builtin.file:
+    path: /tmp/employee-management/app.log
+    state: absent
+
+- name: Create application subdirectories using loop
+  ansible.builtin.file:
+    path: "/tmp/employee-management/{{ item }}"
+    state: directory
+    owner: ubuntu
+    group: ubuntu
+    mode: '0755'
+  loop:
+    - logs
+    - uploads
+    - backups

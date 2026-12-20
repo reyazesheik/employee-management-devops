@@ -1,12 +1,30 @@
-
+# Python
 .venv/
-.env
+.venv-ci/
 __pycache__/
 *.pyc
 .pytest_cache/
-jenkins_home_backup.tar.gz
-# Jenkins backup
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+.ansible/vault-password
+ansible/vault-password
+
+# Jenkins
 jenkins_home_backup.tar.gz
 
 # Backup files
 *.backup
+*~
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log

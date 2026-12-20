@@ -1,0 +1,7 @@
+---
+# Common variables for all employee_servers hosts
+
+ansible_become: true
+app_name: employee-management
+app_port: 5000
+docker_service_name: docker

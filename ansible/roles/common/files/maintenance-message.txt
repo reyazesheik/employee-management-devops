@@ -1,0 +1,3 @@
+Employee Management Server
+Managed using Ansible.
+This is a static maintenance information file.

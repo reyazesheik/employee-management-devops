@@ -13,6 +13,7 @@ pipeline {
         DB_PORT = '5432'
         COMPOSE_PROJECT_NAME = 'employee-management'
         AWS_DEFAULT_REGION = 'ap-south-1'
+        EC2_HOST = '3.110.208.107'
     }
 
     stages {
@@ -199,15 +200,53 @@ pipeline {
             }
         }
 
+        stage('Ansible Configuration') {
+            steps {
+                sshagent(credentials: ['ec2-ssh-key']) {
+                    withCredentials([
+                        string(
+                            credentialsId: 'ansible-vault-password',
+                            variable: 'ANSIBLE_VAULT_PASSWORD'
+                        )
+                    ]) {
+                        sh '''
+                            set +x
+                            set -eu
+
+                            VAULT_PASSWORD_FILE=$(mktemp)
+                            trap 'rm -f "$VAULT_PASSWORD_FILE"' EXIT
+
+                            chmod 600 "$VAULT_PASSWORD_FILE"
+                            printf '%s' "$ANSIBLE_VAULT_PASSWORD" \
+                                > "$VAULT_PASSWORD_FILE"
+
+                            unset ANSIBLE_VAULT_PASSWORD
+
+                            export ANSIBLE_SSH_COMMON_ARGS="-o StrictHostKeyChecking=accept-new"
+
+                            echo "Running Ansible configuration on EC2..."
+
+                            ansible-playbook \
+                                -i ansible/inventory.ini \
+                                ansible/site.yml \
+                                --vault-password-file "$VAULT_PASSWORD_FILE"
+
+                            echo "Ansible configuration completed successfully!"
+                        '''
+                    }
+                }
+            }
+        }
+
         stage('Deploy to AWS EC2') {
             steps {
                 sshagent(credentials: ['ec2-ssh-key']) {
                     sh '''
                         ssh -o StrictHostKeyChecking=accept-new \
-                            ubuntu@3.110.92.153 \
+                            ubuntu@${EC2_HOST} \
                             "cd ~/employee-management-devops && \
-                            docker pull reyazesheik/employee-management:${BUILD_NUMBER} && \
-                            docker tag reyazesheik/employee-management:${BUILD_NUMBER} employee-management-app:${BUILD_NUMBER} && \
+                            docker pull ${DOCKERHUB_REPO}:${BUILD_NUMBER} && \
+                            docker tag ${DOCKERHUB_REPO}:${BUILD_NUMBER} ${IMAGE_NAME}:${BUILD_NUMBER} && \
                             IMAGE_TAG=${BUILD_NUMBER} docker compose up -d --no-build app && \
                             sleep 5 && \
                             curl -fsS http://localhost:5000/health"
