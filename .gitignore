@@ -1,3 +1,4 @@
+
 # Python
 .venv/
 .venv-ci/
@@ -18,6 +19,14 @@ ansible/vault-password
 # Jenkins
 jenkins_home_backup.tar.gz
 
+# Kubernetes secrets
+k8s/*secret*.yaml
+k8s/*secret*.yml
+
+# Helm downloaded archives and extracted binaries
+helm-*.tar.gz
+linux-amd64/
+
 # Backup files
 *.backup
 *~
@@ -28,3 +37,4 @@ jenkins_home_backup.tar.gz
 *.tfstate.*
 *.tfplan
 crash.log
+
